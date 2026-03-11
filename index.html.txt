@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Qaza Tracker</title>
+   <link rel="manifest" href="manifest.json">
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+</script>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #27ae60;
+            --danger: #e74c3c;
+            --bg: #f4f7f6;
+        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); margin: 0; padding: 20px; color: var(--primary); }
+        .container { max-width: 500px; margin: 0 auto; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1 { text-align: center; margin-bottom: 5px; }
+        .total-counter { text-align: center; font-size: 2.5rem; font-weight: bold; color: var(--accent); margin: 20px 0; }
+        .subtitle { text-align: center; color: #7f8c8d; margin-bottom: 20px; }
+        
+        .prayer-card { display: flex; align-items: center; justify-content: space-between; padding: 15px; border-bottom: 1px solid #eee; }
+        .prayer-info h3 { margin: 0; font-size: 1.1rem; }
+        .prayer-info span { color: #7f8c8d; font-size: 0.9rem; }
+        
+        .controls { display: flex; gap: 10px; }
+        button { border: none; padding: 10px 15px; border-radius: 8px; cursor: pointer; font-weight: bold; transition: transform 0.1s; }
+        button:active { transform: scale(0.95); }
+        .btn-plus { background: var(--danger); color: white; }
+        .btn-minus { background: var(--accent); color: white; }
+        
+        .setup-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: white; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
+        input { width: 100%; max-width: 300px; padding: 12px; margin: 10px 0; border: 1px solid #ccc; border-radius: 8px; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="setup" class="setup-screen hidden">
+    <h2>Initial Setup</h2>
+    <p>How many years of Qaza do you have?</p>
+    <input type="number" id="yearsInput" placeholder="Enter years (e.g. 10)" min="0">
+    <button class="btn-minus" onclick="initializeDebt()" style="width: 100%; max-width: 300px;">Start Journey</button>
+</div>
+
+<div class="container">
+    <h1>Qaza Tracker</h1>
+    <div class="subtitle">Total Remaining Prayers</div>
+    <div class="total-counter" id="grandTotal">0</div>
+
+    <div id="prayerList">
+        </div>
+    
+    <button onclick="resetData()" style="margin-top: 30px; background: none; color: #bdc3c7; font-size: 0.8rem; width: 100%;">Reset All Data</button>
+</div>
+
+<script>
+    const prayers = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
+    let data = JSON.parse(localStorage.getItem('qazaData'));
+
+    function init() {
+        if (!data) {
+            document.getElementById('setup').classList.remove('hidden');
+        } else {
+            render();
+        }
+    }
+
+    function initializeDebt() {
+        const years = document.getElementById('yearsInput').value;
+        if (!years || years < 0) return alert("Please enter a valid number");
+        
+        const perPrayer = years * 365;
+        data = {
+            Fajr: perPrayer, Dhuhr: perPrayer, Asr: perPrayer, Maghrib: perPrayer, Isha: perPrayer
+        };
+        save();
+        document.getElementById('setup').classList.add('hidden');
+        render();
+    }
+
+    function updateCount(prayer, change) {
+        data[prayer] += change;
+        if (data[prayer] < 0) data[prayer] = 0;
+        save();
+        render();
+    }
+
+    function save() {
+        localStorage.setItem('qazaData', JSON.stringify(data));
+    }
+
+    function render() {
+        const list = document.getElementById('prayerList');
+        list.innerHTML = '';
+        let total = 0;
+
+        prayers.forEach(p => {
+            total += data[p];
+            list.innerHTML += `
+                <div class="prayer-card">
+                    <div class="prayer-info">
+                        <h3>${p}</h3>
+                        <span>Remaining: ${data[p]}</span>
+                    </div>
+                    <div class="controls">
+                        <button class="btn-plus" onclick="updateCount('${p}', 1)" title="Missed Today (+1)">✕</button>
+                        <button class="btn-minus" onclick="updateCount('${p}', -1)" title="Prayed Qaza (-1)">✓</button>
+                    </div>
+                </div>
+            `;
+        });
+        document.getElementById('grandTotal').innerText = total.toLocaleString();
+    }
+
+    function resetData() {
+        if(confirm("Are you sure? This will delete all progress.")) {
+            localStorage.removeItem('qazaData');
+            location.reload();
+        }
+    }
+
+    init();
+</script>
+</body>
+</html>

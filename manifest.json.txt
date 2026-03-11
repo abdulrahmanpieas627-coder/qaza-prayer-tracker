@@ -1,0 +1,15 @@
+{
+  "name": "Qaza Tracker",
+  "short_name": "Qaza",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#f4f7f6",
+  "theme_color": "#27ae60",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2972/2972449.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
